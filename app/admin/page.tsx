@@ -127,6 +127,20 @@ const AdminPage: React.FC = () => {
     );
   };
 
+  const handleEpisodePersisted = (
+    _value: number,
+    payload?: { movieId: number; episode: number; status: "episode" | "queue" }
+  ) => {
+    if (!payload) return;
+    setMovies((prev) =>
+      prev.map((movie) =>
+        movie.id === payload.movieId
+          ? { ...movie, episode: payload.episode, status: payload.status }
+          : movie
+      )
+    );
+  };
+
   // Implement local search filtering based on title or year
   const handleSearch = (searchTerm: string) => {
     if (!searchTerm) {
@@ -249,7 +263,7 @@ const AdminPage: React.FC = () => {
                 }}
                 editable={true}
                 onDelete={refreshMovies}
-                onEpisodeChange={triggerRefresh}
+                onEpisodeChange={handleEpisodePersisted}
                 onMovieUpdate={handleMovieUpdate}
                 showDelete={true}
               />

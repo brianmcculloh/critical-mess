@@ -45,13 +45,23 @@ interface SortingProps {
   currentSortOrder: "asc" | "desc";
   /** When false, only the sort dropdown is shown (order still uses currentSortOrder). */
   showOrderControls?: boolean;
+  /** Omits nick/brian/gris/ben heat-meter sort options from the dropdown. */
+  hideHeatMeterSortOptions?: boolean;
 }
+
+const HEAT_METER_SORT_VALUES = new Set([
+  "nick_heat",
+  "brian_heat",
+  "gris_heat",
+  "ben_heat",
+]);
 
 const Sorting: React.FC<SortingProps> = ({
   onSortChange,
   currentSortKey,
   currentSortOrder,
   showOrderControls = true,
+  hideHeatMeterSortOptions = false,
 }) => {
   const [selectedSort, setSelectedSort] = useState<string>(currentSortKey);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">(currentSortOrder);
@@ -71,6 +81,10 @@ const Sorting: React.FC<SortingProps> = ({
     onSortChange(selectedSort, order);
   };
 
+  const sortOptions = hideHeatMeterSortOptions
+    ? SORT_OPTIONS.filter((option) => !HEAT_METER_SORT_VALUES.has(option.value))
+    : SORT_OPTIONS;
+
   return (
     <div id="sorting" className="flex items-center gap-1">
       {/* ✅ Dropdown for Sorting Options */}
@@ -81,7 +95,8 @@ const Sorting: React.FC<SortingProps> = ({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button variant="outline" className="flex items-center gap-2 h-10">
-                    {SORT_OPTIONS.find((option) => option.value === selectedSort)?.label}
+                    {sortOptions.find((option) => option.value === selectedSort)?.label ??
+                      SORT_OPTIONS.find((option) => option.value === selectedSort)?.label}
                     <ChevronDown className="w-4 h-4 opacity-70" />
                   </Button>
                 </TooltipTrigger>
@@ -93,7 +108,7 @@ const Sorting: React.FC<SortingProps> = ({
           </div>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
-          {SORT_OPTIONS.map((option) => (
+          {sortOptions.map((option) => (
             <DropdownMenuItem
               key={option.value}
               onClick={() => handleSortChange(option.value)}

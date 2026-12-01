@@ -116,6 +116,7 @@ const HomePage: React.FC = () => {
             currentSortKey={sortKey}
             currentSortOrder={sortOrder}
             showOrderControls={false}
+            hideHeatMeterSortOptions
           />
           <div className="text-xs text-gray-600 dark:text-gray-400">{filteredMovies.length} movies</div>
         </div>

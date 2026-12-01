@@ -5,10 +5,16 @@ import FloatingText from "@/components/FloatingText";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { TriangleAlert } from "lucide-react";
 
+export type EpisodePersistedPayload = {
+  movieId: number;
+  episode: number;
+  status: "episode" | "queue";
+};
+
 interface EpisodeProps {
   movieId: number;
   initialEpisode: number;
-  onEpisodeChange?: (value: number) => void;
+  onEpisodeChange?: (value: number, persisted?: EpisodePersistedPayload) => void;
   skipDatabaseSave?: boolean;
   triggerSuggestedMoviesRefresh?: () => void;
   onStartEditing?: () => void; // ✅ Added
@@ -101,11 +107,11 @@ const Episode: React.FC<EpisodeProps> = ({
     }
   };
 
-  // ✅ Save only if valid number between 0 and 10000
+  // ✅ Save only if valid number between 0 and 10000 (empty input = 0 → queue)
   const handleSave = async () => {
-    const numericValue = Number(tempEpisode);
+    const trimmed = tempEpisode.trim();
+    const numericValue = trimmed === "" ? 0 : Number(trimmed);
     if (
-      tempEpisode.trim() !== "" &&
       !isNaN(numericValue) &&
       numericValue >= 0 &&
       numericValue <= 10000
@@ -136,52 +142,67 @@ const Episode: React.FC<EpisodeProps> = ({
         }
       }
   
-      // Save the new episode value locally
-      const oldValue = Number(originalEpisode);
+      const nextStatus: "episode" | "queue" =
+        numericValue === 0 ? "queue" : "episode";
+      const savedEpisodeString = numericValue === 0 ? "0" : trimmed;
+      const previousEpisode = episode;
+      const previousOriginal = originalEpisode;
+
       setEpisode(numericValue);
-      setOriginalEpisode(tempEpisode);
+      setOriginalEpisode(savedEpisodeString);
+      setTempEpisode(savedEpisodeString);
       setEditing(false);
-  
-      // Only trigger the parent re-render (via onEpisodeChange)
-      // if the episode transitions between 0 and non-zero.
-      if ((oldValue === 0 && numericValue !== 0) || (oldValue !== 0 && numericValue === 0)) {
-        if (onEpisodeChange) onEpisodeChange(numericValue);
+
+      if (skipDatabaseSave) {
+        onEpisodeChange?.(numericValue);
+        return;
       }
-  
+
       // Database update
-      if (!skipDatabaseSave && movieId) {
-        const updateData: UpdateData = { episode: numericValue, status: "episode" };
-        if (numericValue === 0) updateData.status = "queue";
-      
+      if (movieId) {
+        const updateData: UpdateData = {
+          episode: numericValue,
+          status: nextStatus,
+        };
+
         const { data: updatedMovie, error: updateError } = await supabase
           .from("movies")
           .update(updateData)
           .eq("id", movieId)
-          .select(); // Select updated row for reference
-      
+          .select();
+
         if (updateError) {
           console.error("❌ Error updating episode:", updateError);
-        } else {
-          // If updated movie's status is "episode", delete duplicates as needed.
-          if (updateData.status === "episode" && updatedMovie && updatedMovie.length > 0) {
-            const { error: deleteError } = await supabase
-              .from("movies")
-              .delete()
-              .eq("id", movieId)
-              .neq("movie_instance_id", updatedMovie[0].movie_instance_id);
-      
-            if (deleteError) {
-              console.error("❌ Error deleting duplicate episodes:", deleteError);
-            }
-            if (triggerSuggestedMoviesRefresh) triggerSuggestedMoviesRefresh();
-          }
-          // Trigger the FloatingText and bottom-right toast notification.
-          setShowFeedback(false);
-          setTimeout(() => {
-            setShowFeedback(true);
-            setShowAlert(true);
-          }, 0);
+          setEpisode(previousEpisode);
+          setOriginalEpisode(previousOriginal);
+          setTempEpisode(previousOriginal);
+          return;
         }
+
+        if (updateData.status === "episode" && updatedMovie && updatedMovie.length > 0) {
+          const { error: deleteError } = await supabase
+            .from("movies")
+            .delete()
+            .eq("id", movieId)
+            .neq("movie_instance_id", updatedMovie[0].movie_instance_id);
+
+          if (deleteError) {
+            console.error("❌ Error deleting duplicate episodes:", deleteError);
+          }
+          if (triggerSuggestedMoviesRefresh) triggerSuggestedMoviesRefresh();
+        }
+
+        onEpisodeChange?.(numericValue, {
+          movieId,
+          episode: numericValue,
+          status: nextStatus,
+        });
+
+        setShowFeedback(false);
+        setTimeout(() => {
+          setShowFeedback(true);
+          setShowAlert(true);
+        }, 0);
       }
     } else {
       setEditing(false); // Close input if invalid

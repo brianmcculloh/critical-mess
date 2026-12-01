@@ -22,5 +22,8 @@ export const PATRON_PAYWALL_ENABLED = false;
  * Set to `true` to re-enable on the home page.
  */
 export const SHOW_USER_RATINGS_UI = false;
+/** Host resonance picker and heat-meter bars/counts on the public home page. */
 export const SHOW_HEAT_METER_UI = false;
+/** Gap badge between Tomatometer and Popcornmeter on the public home page. */
+export const SHOW_SCORE_GAP_BADGE = false;
 

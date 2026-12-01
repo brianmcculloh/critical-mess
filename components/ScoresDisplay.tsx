@@ -33,6 +33,7 @@ interface ScoresDisplayProps {
   showRTRatings?: boolean;
   showHostRatings?: boolean;
   showUserRatings?: boolean;
+  showScoreGap?: boolean;
   disabled?: boolean;
   userRating?: number | null; // <-- new optional prop
 }
@@ -45,6 +46,7 @@ const ScoresDisplay: React.FC<ScoresDisplayProps> = ({
   showRTRatings = true,
   showHostRatings = true,
   showUserRatings = true,
+  showScoreGap = true,
   disabled = false,
   userRating: userRatingProp // <-- new prop
 }) => {
@@ -221,7 +223,8 @@ const ScoresDisplay: React.FC<ScoresDisplayProps> = ({
             />
           </div>
 
-          {updatedMovie.critic_rating !== null &&
+          {showScoreGap &&
+            updatedMovie.critic_rating !== null &&
             updatedMovie.audience_rating !== null &&
             disparity !== undefined &&
             disparity !== null && (

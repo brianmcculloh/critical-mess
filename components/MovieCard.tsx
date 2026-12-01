@@ -11,10 +11,11 @@ import { supabase } from "@/lib/supabaseClient";
 import { usePathname } from "next/navigation";
 import {
   SHOW_HEAT_METER_UI,
+  SHOW_SCORE_GAP_BADGE,
   SHOW_USER_RATINGS_UI,
 } from "@/lib/featureFlags";
 import { ArrowUp } from "lucide-react";
-import Episode from "@/components/Episode";
+import Episode, { type EpisodePersistedPayload } from "@/components/Episode";
 import MovieLink from "@/components/MovieLink";
 
 interface Movie {
@@ -50,7 +51,7 @@ interface MovieCardProps {
   showUpvoteButton?: boolean;
   onUpvoteSuccess?: () => void;
   skipEpisodeDatabaseSave?: boolean;
-  onEpisodeChange?: (value: number) => void;
+  onEpisodeChange?: (value: number, persisted?: EpisodePersistedPayload) => void;
   triggerSuggestedMoviesRefresh?: () => void;
   onStartEpisodeEdit?: () => void;
   onStopEpisodeEdit?: () => void;
@@ -95,6 +96,8 @@ const MovieCard: React.FC<MovieCardProps> = ({
   const effectiveShowUserRatings =
     isAdmin ? showUserRatings : SHOW_USER_RATINGS_UI && showUserRatings;
   const effectiveShowHeatMeter = isAdmin || SHOW_HEAT_METER_UI;
+  const effectiveShowHostResonancePicker = isAdmin || SHOW_HEAT_METER_UI;
+  const effectiveShowScoreGap = isAdmin || SHOW_SCORE_GAP_BADGE;
 
   const fetchSuggestionCount = async () => {
     try {
@@ -271,11 +274,12 @@ const MovieCard: React.FC<MovieCardProps> = ({
           showRTRatings={showRTRatings}
           showHostRatings={showHostRatings}
           showUserRatings={effectiveShowUserRatings}
+          showScoreGap={effectiveShowScoreGap}
           userRating={userRating}
         />
       )}
 
-      {editable && !isAdmin && (
+      {editable && !isAdmin && effectiveShowHostResonancePicker && (
         <>
           <Separator className="mt-4" />
           <HostSelector
