@@ -22,6 +22,7 @@ interface HostSelectorProps {
   initialSelection?: Host | null;
   onSelectionUpdate: (selectedHost: Host) => void;
   disabled?: boolean;
+  showHeatMeter?: boolean;
 }
 
 const HostSelector: React.FC<HostSelectorProps> = ({
@@ -29,6 +30,7 @@ const HostSelector: React.FC<HostSelectorProps> = ({
   initialSelection,
   onSelectionUpdate,
   disabled = false,
+  showHeatMeter = true,
 }) => {
   const { user } = useAuth();
   const [currentUserIsAdmin, setCurrentUserIsAdmin] = useState(false);
@@ -213,15 +215,15 @@ const HostSelector: React.FC<HostSelectorProps> = ({
                 disabled={loading || disabled || currentUserIsAdmin}
               >
                 {host.charAt(0).toUpperCase() + host.slice(1)}
-                {/* Heat meter bar: a small dynamic bar attached to the bottom */}
-                <div
-                  className="pointer-events-none absolute bottom-0 left-0 h-1 bg-primary rounded-bl-lg"
-                  style={{ width: `${widthPercentage}%` }}
-                ></div>
+                {showHeatMeter && (
+                  <div
+                    className="pointer-events-none absolute bottom-0 left-0 h-1 bg-primary rounded-bl-lg"
+                    style={{ width: `${widthPercentage}%` }}
+                  />
+                )}
               </button>
 
-              {/* Vote count: display only if votes > 0 */}
-              {votes[host] > 0 && (
+              {showHeatMeter && votes[host] > 0 && (
                 <div className="mt-1 text-center text-sm font-medium text-gray-600 dark:text-gray-400">
                   {votes[host]}
                 </div>
@@ -254,7 +256,11 @@ const HostSelector: React.FC<HostSelectorProps> = ({
             side="top"
             className="bg-black text-white dark:bg-black dark:text-white text-sm rounded-lg px-3 py-2 shadow-lg"
           >
-            <span>Heat Meter: which host did you resonate with?</span>
+            <span>
+              {showHeatMeter
+                ? "Heat Meter: which host did you resonate with?"
+                : "Which host did you resonate with?"}
+            </span>
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>

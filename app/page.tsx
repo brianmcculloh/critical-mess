@@ -7,14 +7,8 @@ import SkeletonMovieCard from "@/components/SkeletonMovieCard";
 import MovieSearchLocal from "@/components/MovieSearchLocal";
 import MovieSearchDialog from "@/components/MovieSearchDialog";
 import { fetchMovies } from "@/lib/movieUtils";
-import SuggestedMovies from "@/components/SuggestedMovies";
 import QueuedMovies from "@/components/QueuedMovies";
-import TopHundred from "@/components/TopHundred";
-import Insights from "@/components/Insights";
 import HotPocketGenerator from "@/components/HotPocketGenerator";
-import { useAuth } from "@/contexts/AuthContext";
-import Tutorial from "@/components/Tutorial";
-import Image from "next/image";
 
 interface Movie {
   id: number;
@@ -39,16 +33,6 @@ const HomePage: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [refreshKey, setRefreshKey] = useState(0);
   const [suggestedMoviesRefreshKey, setSuggestedMoviesRefreshKey] = useState(0);
-  const [showTutorial, setShowTutorial] = useState(false);
-  const { user } = useAuth();
-  const [patronLevel, setPatronLevel] = useState<number>(0);
-  const [tooltipOpen, setTooltipOpen] = useState(false);
-
-  // Fetch the current user's patron_level from your users table
-  useEffect(() => {
-    // If you have a backend call to fetch patron level, do it here. For now, default to 0 for non-patrons.
-    setPatronLevel(0);
-  }, [user]);
 
   const triggerRefresh = () => {
     setRefreshKey((prevKey) => prevKey + 1);
@@ -67,29 +51,12 @@ const HomePage: React.FC = () => {
   }, [refreshKey]);
 
   useEffect(() => {
-    // Filter movies by 'episode' status and sort by episode descending
     const episodeMovies = movies
       .filter((movie) => movie.status === "episode")
-      .sort((a, b) => (b.episode ?? 0) - (a.episode ?? 0)); // ✅ Default sort: episode desc
-  
+      .sort((a, b) => (b.episode ?? 0) - (a.episode ?? 0));
+
     setFilteredMovies(episodeMovies);
   }, [movies]);
-  
-  useEffect(() => {
-    // Always show the tutorial for debugging
-    setShowTutorial(true);
-    // const hasVisited = localStorage.getItem("hasVisited");
-    // if (!hasVisited || hasVisited === "false") {
-    //   setShowTutorial(true);
-    // }
-  }, []);
-  
-  useEffect(() => {
-    if (showTutorial) {
-      // Delay setting this until *after* tutorial is actually visible
-      localStorage.setItem("hasVisited", "true");
-    }
-  }, [showTutorial]);  
 
   const handleSearch = (searchTerm: string) => {
     if (!searchTerm) {
@@ -98,7 +65,7 @@ const HomePage: React.FC = () => {
     }
 
     const filtered = movies
-      .filter((movie) => movie.status === "episode") // Ensure only episodes show
+      .filter((movie) => movie.status === "episode")
       .filter(
         (movie) =>
           movie.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -141,11 +108,15 @@ const HomePage: React.FC = () => {
 
   return (
     <>
-      {showTutorial && <Tutorial onClose={() => setShowTutorial(false)} />}
       <div className="flex gap-1 xs:gap-2 mt-2 xs:mt-4 pb-2 xs:pb-2items-center flex-wrap justify-between">
         <div className="flex gap-1 xs:gap-1 items-center flex-wrap">
           <MovieSearchLocal onSearch={handleSearch} />
-          <Sorting onSortChange={handleSortChange} currentSortKey={sortKey} currentSortOrder={sortOrder} />
+          <Sorting
+            onSortChange={handleSortChange}
+            currentSortKey={sortKey}
+            currentSortOrder={sortOrder}
+            showOrderControls={false}
+          />
           <div className="text-xs text-gray-600 dark:text-gray-400">{filteredMovies.length} movies</div>
         </div>
         <div className="flex gap-1 xs:gap-1 items-center flex-wrap">
@@ -155,12 +126,8 @@ const HomePage: React.FC = () => {
             triggerSuggestedMoviesRefresh={triggerSuggestedMoviesRefresh}
             isAdmin={false}
           />
-          <SuggestedMovies refreshKey={suggestedMoviesRefreshKey} />
           <QueuedMovies refreshKey={refreshKey} />
-          {/* Hot Pocket Generator Button for patrons only, with tooltip for non-patrons */}
           <HotPocketGenerator />
-          <Insights />
-          <TopHundred />
         </div>
       </div>
       {loading ? (

@@ -9,6 +9,10 @@ import DeleteMovieModal from "@/components/DeleteMovieModal";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabaseClient";
 import { usePathname } from "next/navigation";
+import {
+  SHOW_HEAT_METER_UI,
+  SHOW_USER_RATINGS_UI,
+} from "@/lib/featureFlags";
 import { ArrowUp } from "lucide-react";
 import Episode from "@/components/Episode";
 import MovieLink from "@/components/MovieLink";
@@ -86,6 +90,9 @@ const MovieCard: React.FC<MovieCardProps> = ({
 
   const pathname = usePathname();
   const isAdmin = pathname === "/admin";
+  const effectiveShowUserRatings =
+    isAdmin ? showUserRatings : SHOW_USER_RATINGS_UI && showUserRatings;
+  const effectiveShowHeatMeter = isAdmin || SHOW_HEAT_METER_UI;
 
   const fetchSuggestionCount = async () => {
     try {
@@ -252,7 +259,7 @@ const MovieCard: React.FC<MovieCardProps> = ({
         </div>
       )}
 
-      {(showRTRatings || showHostRatings || showUserRatings) && (
+      {(showRTRatings || showHostRatings || effectiveShowUserRatings) && (
         <ScoresDisplay
           movie={movie}
           disabled={disabled}
@@ -260,8 +267,8 @@ const MovieCard: React.FC<MovieCardProps> = ({
           setUserRating={setUserRating}
           showRTRatings={showRTRatings}
           showHostRatings={showHostRatings}
-          showUserRatings={showUserRatings}
-          userRating={userRating} // <-- pass to ScoresDisplay
+          showUserRatings={effectiveShowUserRatings}
+          userRating={userRating}
         />
       )}
 
@@ -273,6 +280,7 @@ const MovieCard: React.FC<MovieCardProps> = ({
             initialSelection={null}
             onSelectionUpdate={handleHostSelectionUpdate}
             disabled={disabled}
+            showHeatMeter={effectiveShowHeatMeter}
           />
           {/*<HeatMeter key={heatMeterKey} movieId={movie.id} />*/ /* This will show a full-blown bar graph below the selector */}
         </>

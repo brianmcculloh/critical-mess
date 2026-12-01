@@ -43,12 +43,15 @@ interface SortingProps {
   onSortChange: (sortKey: string, sortOrder: "asc" | "desc") => void;
   currentSortKey: string;
   currentSortOrder: "asc" | "desc";
+  /** When false, only the sort dropdown is shown (order still uses currentSortOrder). */
+  showOrderControls?: boolean;
 }
 
 const Sorting: React.FC<SortingProps> = ({
   onSortChange,
   currentSortKey,
   currentSortOrder,
+  showOrderControls = true,
 }) => {
   const [selectedSort, setSelectedSort] = useState<string>(currentSortKey);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">(currentSortOrder);
@@ -105,6 +108,7 @@ const Sorting: React.FC<SortingProps> = ({
         </DropdownMenuContent>
       </DropdownMenu>
       {/* ✅ Sorting Order Controls */}
+      {showOrderControls && (
       <div className="flex border rounded-md overflow-hidden">
         <TooltipProvider delayDuration={0}>
           <Tooltip>
@@ -143,6 +147,7 @@ const Sorting: React.FC<SortingProps> = ({
           </Tooltip>
         </TooltipProvider>
       </div>
+      )}
     </div>
   );
 };

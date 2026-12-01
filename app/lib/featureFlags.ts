@@ -17,3 +17,10 @@
  */
 export const PATRON_PAYWALL_ENABLED = false;
 
+/**
+ * Public-site UI toggles (admin always shows these when the relevant components are used).
+ * Set to `true` to re-enable on the home page.
+ */
+export const SHOW_USER_RATINGS_UI = false;
+export const SHOW_HEAT_METER_UI = false;
+
