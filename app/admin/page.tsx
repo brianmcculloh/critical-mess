@@ -35,6 +35,51 @@ interface Movie {
   disparity?: number | null;
 }
 
+function sortMovies(
+  list: Movie[],
+  sortKey: string,
+  sortOrder: "asc" | "desc"
+): Movie[] {
+  return [...list].sort((a, b) => {
+    if (sortKey === "title") {
+      const titleA = a.title.toLowerCase();
+      const titleB = b.title.toLowerCase();
+      return sortOrder === "asc"
+        ? titleA.localeCompare(titleB)
+        : titleB.localeCompare(titleA);
+    }
+
+    if (sortKey === "episode") {
+      const episodeA = a.episode ?? 0;
+      const episodeB = b.episode ?? 0;
+      if (episodeA !== episodeB) {
+        return sortOrder === "asc" ? episodeA - episodeB : episodeB - episodeA;
+      }
+      const createdAtA = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const createdAtB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      return createdAtB - createdAtA;
+    }
+
+    if (sortKey === "created_at") {
+      const createdAtA = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const createdAtB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      return sortOrder === "asc"
+        ? createdAtA - createdAtB
+        : createdAtB - createdAtA;
+    }
+
+    let valueA = a[sortKey as keyof Movie] ?? 0;
+    let valueB = b[sortKey as keyof Movie] ?? 0;
+
+    const numA =
+      typeof valueA === "number" ? valueA : parseFloat(valueA.toString()) || 0;
+    const numB =
+      typeof valueB === "number" ? valueB : parseFloat(valueB.toString()) || 0;
+
+    return sortOrder === "asc" ? numA - numB : numB - numA;
+  });
+}
+
 const AdminPage: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -49,6 +94,7 @@ const AdminPage: React.FC = () => {
   const [sortKey, setSortKey] = useState<string>("episode");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [viewStatus, setViewStatus] = useState<"episode" | "queue">("episode");
+  const [committedSearch, setCommittedSearch] = useState("");
 
   const refreshMovies = async () => {
     await fetchMovies(setMovies, setLoading);
@@ -66,54 +112,20 @@ const AdminPage: React.FC = () => {
     loadMovies();
   }, [refreshKey]);
 
-  // Filter + Sort movies based on viewStatus, sortKey, and sortOrder
   useEffect(() => {
-    const filtered = movies
-      .filter((movie) => movie.status === viewStatus)
-      .sort((a, b) => {
-        const key = sortKey as keyof Movie;
-      
-        if (key === "title") {
-          const titleA = a.title.toLowerCase();
-          const titleB = b.title.toLowerCase();
-          return sortOrder === "asc"
-            ? titleA.localeCompare(titleB)
-            : titleB.localeCompare(titleA);
-        }
-      
-        if (key === "episode") {
-          const episodeA = a.episode ?? 0;
-          const episodeB = b.episode ?? 0;
-      
-          if (episodeA !== episodeB) {
-            return sortOrder === "asc" ? episodeA - episodeB : episodeB - episodeA;
-          }
-      
-          // If episodes are the same, fall back to created_at (most recent first)
-          const createdAtA = a.created_at ? new Date(a.created_at).getTime() : 0;
-          const createdAtB = b.created_at ? new Date(b.created_at).getTime() : 0;
-          return createdAtB - createdAtA; // always newest first
-        }
-      
-        if (key === "created_at") {
-          const createdAtA = a.created_at ? new Date(a.created_at).getTime() : 0;
-          const createdAtB = b.created_at ? new Date(b.created_at).getTime() : 0;
-          return sortOrder === "asc" ? createdAtA - createdAtB : createdAtB - createdAtA;
-        }
-      
-        let valueA: number | string = a[key] ?? 0;
-        let valueB: number | string = b[key] ?? 0;
-      
-        const numA =
-          typeof valueA === "number" ? valueA : parseFloat(valueA.toString()) || 0;
-        const numB =
-          typeof valueB === "number" ? valueB : parseFloat(valueB.toString()) || 0;
-      
-        return sortOrder === "asc" ? numA - numB : numB - numA;
-      });      
+    const term = committedSearch.trim().toLowerCase();
+    let list = movies.filter((movie) => movie.status === viewStatus);
 
-    setFilteredMovies(filtered);
-  }, [movies, sortKey, sortOrder, viewStatus]);
+    if (term) {
+      list = list.filter(
+        (movie) =>
+          movie.title.toLowerCase().includes(term) ||
+          (movie.year && movie.year.toString().includes(term))
+      );
+    }
+
+    setFilteredMovies(sortMovies(list, sortKey, sortOrder));
+  }, [movies, sortKey, sortOrder, viewStatus, committedSearch]);
 
   const handleSortChange = (newSortKey: string, newSortOrder: "asc" | "desc") => {
     setSortKey(newSortKey);
@@ -132,6 +144,13 @@ const AdminPage: React.FC = () => {
     payload?: { movieId: number; episode: number; status: "episode" | "queue" }
   ) => {
     if (!payload) return;
+
+    if (payload.status === "episode" && viewStatus === "queue") {
+      setViewStatus("episode");
+    } else if (payload.status === "queue" && viewStatus === "episode") {
+      setViewStatus("queue");
+    }
+
     setMovies((prev) =>
       prev.map((movie) =>
         movie.id === payload.movieId
@@ -139,64 +158,6 @@ const AdminPage: React.FC = () => {
           : movie
       )
     );
-  };
-
-  // Implement local search filtering based on title or year
-  const handleSearch = (searchTerm: string) => {
-    if (!searchTerm) {
-      const sorted = movies
-        .filter((movie) => movie.status === viewStatus)
-        .sort((a, b) => {
-          if (sortKey === "title") {
-            const titleA = a.title.toLowerCase();
-            const titleB = b.title.toLowerCase();
-            return sortOrder === "asc"
-              ? titleA.localeCompare(titleB)
-              : titleB.localeCompare(titleA);
-          }
-    
-          if (sortKey === "episode") {
-            const episodeA = a.episode ?? 0;
-            const episodeB = b.episode ?? 0;
-            if (episodeA !== episodeB) {
-              return sortOrder === "asc" ? episodeA - episodeB : episodeB - episodeA;
-            }
-            const createdAtA = a.created_at ? new Date(a.created_at).getTime() : 0;
-            const createdAtB = b.created_at ? new Date(b.created_at).getTime() : 0;
-            return createdAtB - createdAtA;
-          }
-    
-          if (sortKey === "created_at") {
-            const createdAtA = a.created_at ? new Date(a.created_at).getTime() : 0;
-            const createdAtB = b.created_at ? new Date(b.created_at).getTime() : 0;
-            return sortOrder === "asc"
-              ? createdAtA - createdAtB
-              : createdAtB - createdAtA;
-          }
-    
-          let valueA = a[sortKey as keyof Movie] ?? 0;
-          let valueB = b[sortKey as keyof Movie] ?? 0;
-    
-          const numA =
-            typeof valueA === "number" ? valueA : parseFloat(valueA.toString()) || 0;
-          const numB =
-            typeof valueB === "number" ? valueB : parseFloat(valueB.toString()) || 0;
-    
-          return sortOrder === "asc" ? numA - numB : numB - numA;
-        });
-    
-      setFilteredMovies(sorted);
-      return;
-    }    
-
-    const filtered = movies
-      .filter((movie) => movie.status === viewStatus)
-      .filter((movie) =>
-        movie.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (movie.year && movie.year.toString().includes(searchTerm))
-      );
-
-    setFilteredMovies(filtered);
   };
 
   useEffect(() => {
@@ -210,7 +171,7 @@ const AdminPage: React.FC = () => {
       <div className="flex gap-2 items-center flex-wrap justify-between">
         <div className="flex gap-1 xs:gap-1 items-center flex-wrap">
           {/* Add MovieSearchLocal before Sorting */}
-          <MovieSearchLocal onSearch={handleSearch} />
+          <MovieSearchLocal onSearch={setCommittedSearch} />
           <Sorting
             onSortChange={handleSortChange}
             currentSortKey={sortKey}
