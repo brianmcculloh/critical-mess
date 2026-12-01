@@ -29,6 +29,7 @@ interface ScoresDisplayProps {
   movie: Movie;
   isAdmin: boolean; // Determines if the scores are shown on an admin page
   setUserRating?: (rating: number | null) => void;
+  onMovieUpdate?: (update: { id: number } & Partial<Movie>) => void;
   showRTRatings?: boolean;
   showHostRatings?: boolean;
   showUserRatings?: boolean;
@@ -40,6 +41,7 @@ const ScoresDisplay: React.FC<ScoresDisplayProps> = ({
   movie,
   isAdmin,
   setUserRating,
+  onMovieUpdate,
   showRTRatings = true,
   showHostRatings = true,
   showUserRatings = true,
@@ -130,13 +132,43 @@ const ScoresDisplay: React.FC<ScoresDisplayProps> = ({
     }
   }, [userRatingProp]);
 
+  useEffect(() => {
+    setUpdatedMovie(movie);
+    setDisparity(movie.disparity ?? null);
+  }, [
+    movie.id,
+    movie.critic_rating,
+    movie.audience_rating,
+    movie.nick_rating,
+    movie.brian_rating,
+    movie.gris_rating,
+    movie.ben_rating,
+    movie.disparity,
+  ]);
+
   const saveRating = async (field: string, value: number) => {
     if (isAdmin) {
       await supabase.from("movies").update({ [field]: value }).eq("id", movie.id);
       const updatedCritic = field === "critic_rating" ? value : updatedMovie.critic_rating;
       const updatedAudience = field === "audience_rating" ? value : updatedMovie.audience_rating;
 
-      setUpdatedMovie((prev) => ({ ...prev, [field]: value }));
+      let newDisparity: number | null | undefined;
+      if (updatedCritic != null && updatedAudience != null) {
+        newDisparity = Math.abs(updatedCritic - updatedAudience);
+      }
+
+      setUpdatedMovie((prev) => ({
+        ...prev,
+        [field]: value,
+        ...(newDisparity !== undefined ? { disparity: newDisparity } : {}),
+      }));
+
+      onMovieUpdate?.({
+        id: movie.id,
+        [field]: value,
+        ...(newDisparity !== undefined ? { disparity: newDisparity } : {}),
+      });
+
       await calculateAndUpdateDisparity(updatedCritic ?? null, updatedAudience ?? null);
     } else {
       const clientId = localStorage.getItem("client_id");

@@ -34,7 +34,7 @@ interface ScoreProps {
   field: string;
   value: number | null | undefined;
   editingField?: string | null;
-  setEditingField?: (field: string | null) => void;
+  setEditingField?: React.Dispatch<React.SetStateAction<string | null>>;
   setTempValue?: (value: string) => void;
   saveRating: (field: string, value: number) => Promise<void>;
   isEditable?: boolean;
@@ -61,14 +61,16 @@ const Score: React.FC<ScoreProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (editingField === field) {
-      setLocalValue(value?.toString() ?? "");
-      setOriginalValue(value?.toString() ?? "");
-    }
-    if (editingField === field && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
-    }
+    if (editingField !== field || !inputRef.current) return;
+    inputRef.current.focus();
+    inputRef.current.select();
+  }, [editingField, field]);
+
+  useEffect(() => {
+    if (editingField !== field) return;
+    const next = value?.toString() ?? "";
+    setLocalValue(next);
+    setOriginalValue(next);
   }, [editingField, field, value]);
 
   // Automatically hide the alert after 4 seconds
@@ -96,7 +98,11 @@ const Score: React.FC<ScoreProps> = ({
         setShowAlert(true); // shows the bottom-right alert
       }, 0);
     }
-    if (setEditingField) setEditingField(null);
+    // Only exit edit mode if this field is still active (avoids clobbering a
+    // sibling field the user already tabbed/clicked into while save was in flight).
+    if (setEditingField) {
+      setEditingField((current) => (current === field ? null : current));
+    }
   };
 
   // ✅ Determine dynamic color based on score value

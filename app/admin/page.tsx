@@ -28,6 +28,11 @@ interface Movie {
   suggestion_count?: number | null;
   status?: string;
   episode?: number | null;
+  nick_rating?: number | null;
+  brian_rating?: number | null;
+  gris_rating?: number | null;
+  ben_rating?: number | null;
+  disparity?: number | null;
 }
 
 const AdminPage: React.FC = () => {
@@ -113,6 +118,13 @@ const AdminPage: React.FC = () => {
   const handleSortChange = (newSortKey: string, newSortOrder: "asc" | "desc") => {
     setSortKey(newSortKey);
     setSortOrder(newSortOrder);
+  };
+
+  const handleMovieUpdate = (update: { id: number } & Partial<Movie>) => {
+    const { id, ...patch } = update;
+    setMovies((prev) =>
+      prev.map((movie) => (movie.id === id ? { ...movie, ...patch } : movie))
+    );
   };
 
   // Implement local search filtering based on title or year
@@ -238,6 +250,7 @@ const AdminPage: React.FC = () => {
                 editable={true}
                 onDelete={refreshMovies}
                 onEpisodeChange={triggerRefresh}
+                onMovieUpdate={handleMovieUpdate}
                 showDelete={true}
               />
             ))}

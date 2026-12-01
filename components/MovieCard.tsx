@@ -57,6 +57,7 @@ interface MovieCardProps {
   userRating?: number | null; // <-- new optional prop
   suggestionCount?: number | null; // <-- new optional prop
   userHasSuggested?: boolean; // <-- new optional prop
+  onMovieUpdate?: (update: { id: number } & Partial<Movie>) => void;
 }
 
 const MovieCard: React.FC<MovieCardProps> = ({
@@ -81,6 +82,7 @@ const MovieCard: React.FC<MovieCardProps> = ({
   userRating: userRatingProp,
   suggestionCount: suggestionCountProp, // <-- new prop
   userHasSuggested: userHasSuggestedProp, // <-- new prop
+  onMovieUpdate,
 }) => {
   const [userRating, setUserRating] = useState<number | null>(userRatingProp !== undefined ? userRatingProp : (movie.user_rating || null));
   const [heatMeterKey, setHeatMeterKey] = useState(0);
@@ -265,6 +267,7 @@ const MovieCard: React.FC<MovieCardProps> = ({
           disabled={disabled}
           isAdmin={isAdmin}
           setUserRating={setUserRating}
+          onMovieUpdate={onMovieUpdate}
           showRTRatings={showRTRatings}
           showHostRatings={showHostRatings}
           showUserRatings={effectiveShowUserRatings}
